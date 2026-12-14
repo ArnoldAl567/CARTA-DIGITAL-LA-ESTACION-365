@@ -6,7 +6,7 @@
     { "src": "backend/api/catalog-image.ts", "use": "@vercel/node" }
   ],
   "routes": [
-    { "src": "/api/catalog-image", "dest": "/backend/api/catalog-image" },
+    { "src": "/api/catalog-image", "dest": "/backend/api/catalog-image.ts" },
     { "handle": "filesystem" },
     { "src": "/.*", "dest": "/index.html" }
   ]
