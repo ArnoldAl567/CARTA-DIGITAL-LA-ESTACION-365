@@ -1,0 +1,13 @@
+.git/
+**/node_modules/
+frontend/.angular/
+frontend/.local-archive/
+frontend/recursos/
+frontend/dist/
+frontend/coverage/
+backend/.local-workspace/
+backend/.local-postgres/
+backend/vendor/
+backend/storage/
+**/.env
+**/.env.*

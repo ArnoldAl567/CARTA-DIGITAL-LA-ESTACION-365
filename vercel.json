@@ -1,3 +1,13 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "builds": [
+    { "src": "package.json", "use": "@vercel/static-build", "config": { "distDir": "frontend/dist/sabor-a-mar/browser" } },
+    { "src": "backend/api/catalog-image.ts", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "/api/catalog-image", "dest": "/backend/api/catalog-image" },
+    { "handle": "filesystem" },
+    { "src": "/.*", "dest": "/index.html" }
+  ]
 }
