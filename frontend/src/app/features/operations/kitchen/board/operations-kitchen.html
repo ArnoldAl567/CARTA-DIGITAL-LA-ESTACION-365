@@ -1,4 +1,3 @@
-@if (printError()) { <p class="workflow-error" role="alert">{{ printError() }}</p> }
 <section class="kitchen-board" aria-label="Comandas de cocina">
   @for (lane of lanes; track lane.id) {
     <section [class]="'kitchen-lane ' + lane.id" [attr.aria-label]="lane.label">
@@ -88,8 +87,20 @@
               >Cancelar</button>
             }
           </div>
-          @if (ticket.printer) {
-            <button type="button" class="ticket-cancel" [disabled]="printing()" (click)="print(order, ticket)">Imprimir comanda</button>
+          @if (lane.id !== 'pending' || ticket.printer?.trim()) {
+            <button type="button" class="ops-secondary ticket-print" [disabled]="printingOrderId() !== null"
+              (click)="print(order, ticket)">
+              {{ printingOrderId() === order.id ? 'Abriendo impresión…' : 'Imprimir comanda' }}
+            </button>
+            @if (printError(); as error) {
+              @if (error.orderId === order.id) {
+                <p class="workflow-error" role="alert">{{ error.message }}</p>
+                @if (error.offerBrowserPrint) {
+                  <button type="button" class="ops-secondary ticket-print" [disabled]="printingOrderId() !== null"
+                    (click)="print(order, ticket, true)">Imprimir desde el navegador</button>
+                }
+              }
+            }
           }
         </article>
       } @empty {
@@ -101,3 +112,15 @@
     </section>
   }
 </section>
+
+@if (printPreview(); as preview) {
+  <app-record-dialog [title]="preview.title" (closed)="printPreview.set(null)">
+    <div class="ticket-print-preview">
+      <iframe #previewFrame title="Vista previa de la comanda" class="ticket-print-frame"
+        sandbox="allow-same-origin allow-modals" srcdoc="<!doctype html><title>Comanda</title>"
+        (load)="onPrintPreviewLoad(previewFrame)"></iframe>
+      @if (previewError()) { <p class="workflow-error" role="alert">{{ previewError() }}</p> }
+      <button class="ops-primary" type="button" [disabled]="!previewReady()" (click)="printFromPreview(previewFrame)">Imprimir</button>
+    </div>
+  </app-record-dialog>
+}

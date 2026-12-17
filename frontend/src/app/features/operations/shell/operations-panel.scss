@@ -414,22 +414,6 @@ svg {
   background: #bc7a41;
 }
 
-.sound-button {
-  gap: 9px;
-  font-size: var(--ui-text-support);
-  padding-inline: 13px;
-}
-
-.sound-button svg {
-  width: 16px;
-  height: 16px;
-}
-
-.sound-button.enabled {
-  border-color: var(--ui-dark-control, #b8d6ae);
-  background: var(--ui-dark-green-soft, #ecf6e6);
-}
-
 .ops-card {
   min-width: 0;
   overflow: hidden;
@@ -629,11 +613,6 @@ a:focus-visible {
   .topbar-account .staff-avatar {
     width: 36px;
     height: 36px;
-  }
-  .sound-button {
-    min-height: var(--ui-control-height);
-    padding-inline: 10px;
-    font-size: var(--ui-text-sm);
   }
   .connection {
     font-size: var(--ui-text-sm);

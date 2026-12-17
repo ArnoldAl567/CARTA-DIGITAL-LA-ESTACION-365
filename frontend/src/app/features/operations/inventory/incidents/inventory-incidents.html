@@ -9,12 +9,17 @@
   @if(data();as view){
     <section class="workflow-card"><h2>{{kind==='merma'?'Pérdidas de insumos':'Diferencias entre stock y conteo físico'}}</h2>
       <div class="workflow-inline"><strong>Pendientes: {{view.summary.pending}}</strong><span>{{kind==='merma'?'Pérdidas aplicadas':'Faltantes aplicados'}}: {{money(view.summary.loss_cents)}}</span><span>Sobrantes aplicados: {{money(view.summary.surplus_cents)}}</span></div>
-      <form class="workflow-filters" (ngSubmit)="filter()">
-        <label>Desde <input type="date" name="from" [(ngModel)]="filters.from"></label><label>Hasta <input type="date" name="to" [(ngModel)]="filters.to"></label>
-        <label>Categoría <select name="category" [(ngModel)]="filters.category_id"><option value="">Todas</option>@for(c of view.categories;track c.id){<option [value]="c.id">{{c.name}}</option>}</select></label>
-        <label>Insumo <select name="item" [(ngModel)]="filters.item_id"><option value="">Todos</option>@for(i of view.items;track i.id){<option [value]="i.id">{{i.name}}</option>}</select></label>
-        <label>Estado <select name="state" [(ngModel)]="filters.state"><option value="">Todos</option><option value="pending">Pendiente</option><option value="applied">Aplicada</option><option value="cancelled">Anulada</option></select></label>
-        <button type="submit" [disabled]="busy()">Filtrar</button>
+      <form class="filter-panel filter-controls" aria-label="Filtros de inventario" (ngSubmit)="filter()">
+        <div class="workflow-filters">
+          <label>Desde <input type="date" name="from" [(ngModel)]="filters.from"></label><label>Hasta <input type="date" name="to" [(ngModel)]="filters.to"></label>
+          <label>Categoría <select name="category" [(ngModel)]="filters.category_id"><option value="">Todas</option>@for(c of view.categories;track c.id){<option [value]="c.id">{{c.name}}</option>}</select></label>
+          <label>Insumo <select name="item" [(ngModel)]="filters.item_id"><option value="">Todos</option>@for(i of view.items;track i.id){<option [value]="i.id">{{i.name}}</option>}</select></label>
+          <label>Estado <select name="state" [(ngModel)]="filters.state"><option value="">Todos</option><option value="pending">Pendiente</option><option value="applied">Aplicada</option><option value="cancelled">Anulada</option></select></label>
+        </div>
+        <div class="workflow-inline filter-actions">
+          <button class="ops-primary" type="submit" [disabled]="busy()">Filtrar</button>
+          <button class="ops-secondary" type="button" [disabled]="busy()" (click)="clearFilters()">Limpiar filtros</button>
+        </div>
       </form>
       <div class="workflow-table" tabindex="0" role="region" aria-label="Historial de desvíos y mermas"><table>
         <thead><tr><th>Fecha</th><th>Insumo</th><th>Stock registrado</th><th>Conteo físico</th><th>Diferencia</th><th>Valor del ajuste</th><th>Motivo</th><th>Responsable</th><th>Estado</th><th>Acciones</th></tr></thead>

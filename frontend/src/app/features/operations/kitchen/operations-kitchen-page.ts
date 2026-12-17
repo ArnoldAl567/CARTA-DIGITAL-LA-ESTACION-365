@@ -29,4 +29,10 @@ export class OperationsKitchenPage {
   selectStatus(status: 'all' | OrderStatus): void {
     this.statusFilter.set(status);
   }
+
+  clearFilters(): void {
+    this.methodFilter.set('all');
+    this.statusFilter.set('all');
+    this.search.set('');
+  }
 }

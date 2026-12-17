@@ -66,6 +66,10 @@
   font: inherit;
 }
 
+.analytics .filter-controls :is(input, select, .filter-actions button) {
+  min-height: var(--ui-input-height);
+}
+
 .analytics button {
   cursor: pointer;
   font-size: 0.83rem;

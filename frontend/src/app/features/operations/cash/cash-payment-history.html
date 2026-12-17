@@ -1,7 +1,7 @@
 <div class="workflows" [attr.aria-busy]="busy()">
   <section class="workflow-card">
-    <form class="workflow-form payment-history-filters" aria-label="Filtros de cobros" (ngSubmit)="applyFilters()">
-      <div class="workflow-grid">
+    <form class="workflow-form payment-history-filters filter-controls" aria-label="Filtros de cobros" (ngSubmit)="applyFilters()">
+      <div class="workflow-grid workflow-filters">
         <label>Desde<input type="date" name="from" [(ngModel)]="filters.from"></label>
         <label>Hasta<input type="date" name="to" [(ngModel)]="filters.to" [min]="filters.from"></label>
         <label>Mesa<select name="table" [(ngModel)]="filters.table" [disabled]="busy()">
@@ -19,9 +19,9 @@
           }
         </select></label>
       </div>
-      <div class="workflow-inline">
+      <div class="workflow-inline filter-actions">
         <button class="ops-primary" type="submit" [disabled]="busy()">Buscar cobros</button>
-        <button type="button" [disabled]="busy()" (click)="clearFilters()">Limpiar filtros</button>
+        <button class="ops-secondary" type="button" [disabled]="busy()" (click)="clearFilters()">Limpiar filtros</button>
       </div>
     </form>
   </section>

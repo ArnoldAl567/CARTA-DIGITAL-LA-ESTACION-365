@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { StaffOrder } from '../../../../models/operations.models';
+import { ProductionTicket, StaffOrder } from '../../../../models/operations.models';
 import { OperationsKitchen } from './operations-kitchen';
 
 describe('Kitchen elapsed time', () => {
@@ -37,6 +37,91 @@ describe('Kitchen elapsed time', () => {
     expect(root.querySelectorAll('.kitchen-ticket').length).toBe(1);
     expect(root.querySelector('nav')).toBeNull();
     expect(root.textContent).not.toContain('Barra');
+    fixture.destroy();
+  });
+
+  it('loads the order in Cocina and prints only after the preview is ready and confirmed', async () => {
+    const fixture = TestBed.createComponent(OperationsKitchen);
+    const browserPopup = spyOn(window, 'open');
+    const preparing = {
+      id: 2, number: '0002', createdAt, status: 'preparing', method: 'table', tableLabel: 'M4',
+      tickets: [{ center: 'kitchen', name: 'Cocina', printer: null, status: 'preparing', items: [{
+        quantity: 2, main: 'Ají de gallina', menuType: 'Económico', starter: 'Sopa', modifiers: ['Sin ají'], notes: 'Servir juntos',
+      }] }],
+    };
+    fixture.componentRef.setInput('orders', [preparing]);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.preparing .ticket-print') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+    const frame = fixture.nativeElement.querySelector('dialog[open] iframe') as HTMLIFrameElement;
+    const printButton = fixture.nativeElement.querySelector('dialog[open] .ops-primary') as HTMLButtonElement;
+    expect(printButton.disabled).toBeTrue();
+    if (!fixture.componentInstance.previewReady()) {
+      await new Promise<void>(resolve => frame.addEventListener('load', () => {
+        if (frame.contentDocument?.querySelector('main')) resolve();
+      }));
+    }
+    fixture.detectChanges();
+    const print = spyOn(frame.contentWindow!, 'print');
+    expect(printButton.disabled).toBeFalse();
+    expect(print).not.toHaveBeenCalled();
+    printButton.click();
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(browserPopup).not.toHaveBeenCalled();
+    const content = frame.contentDocument!.body.textContent;
+    for (const detail of ['Comanda #0002', 'Mesa M4', '2 × Ají de gallina', 'Económico', 'Sopa', 'Sin ají', 'Servir juntos']) {
+      expect(content).toContain(detail);
+    }
+    expect(fixture.componentInstance.printError()).toBeNull();
+    fixture.nativeElement.querySelector('dialog[open] header button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog[open]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('uses the configured printer and offers a manual browser print after a direct printing error', async () => {
+    const fixture = TestBed.createComponent(OperationsKitchen);
+    const { default: qz } = await import('qz-tray');
+    spyOn(qz.websocket, 'isActive').and.returnValue(true);
+    const config = { getPrinter: () => 'Cocina térmica' };
+    spyOn(qz.configs, 'create').and.returnValue(config);
+    const print = spyOn(qz, 'print').and.rejectWith(new Error('Impresora desconectada'));
+    const browserPrint = spyOn(window, 'open');
+    const ticket: ProductionTicket = { center: 'kitchen', name: 'Cocina', status: 'ready', printer: 'Cocina térmica', items: [] };
+    const ready = { ...order, id: 3, number: '0003', status: 'ready', method: 'pickup', tickets: [ticket] } as StaffOrder;
+    fixture.componentRef.setInput('orders', [ready]);
+    fixture.detectChanges();
+
+    await fixture.componentInstance.print(ready, ticket);
+    fixture.detectChanges();
+
+    expect(qz.configs.create).toHaveBeenCalledOnceWith('Cocina térmica', { units: 'mm', size: { width: 72 } });
+    expect(print).toHaveBeenCalledOnceWith(config, [jasmine.objectContaining({ data: jasmine.stringMatching('Comanda #0003') })]);
+    expect(browserPrint).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.ready [role="alert"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.ready .ticket-print:last-child')?.textContent).toContain('Imprimir desde el navegador');
+    fixture.destroy();
+  });
+
+  it('unlocks printing and does not submit a job if QZ Tray connects after the timeout', async () => {
+    const fixture = TestBed.createComponent(OperationsKitchen);
+    const { default: qz } = await import('qz-tray');
+    spyOn(qz.websocket, 'isActive').and.returnValue(false);
+    let connectLate!: () => void;
+    spyOn(qz.websocket, 'connect').and.returnValue(new Promise<void>(resolve => { connectLate = resolve; }));
+    const print = spyOn(qz, 'print');
+    const schedule = window.setTimeout.bind(window);
+    const timers = spyOn(window, 'setTimeout').and.callThrough();
+    timers.withArgs(jasmine.any(Function), 12_000).and.callFake(handler => schedule(handler, 0));
+    const ticket: ProductionTicket = { center: 'kitchen', name: 'Cocina', status: 'preparing', printer: 'Cocina térmica', items: [] };
+
+    await fixture.componentInstance.print({ ...order, id: 4, number: '0004' }, ticket);
+    expect(fixture.componentInstance.printingOrderId()).toBeNull();
+    expect(fixture.componentInstance.printError()?.offerBrowserPrint).toBeTrue();
+    connectLate();
+    await Promise.resolve();
+    expect(print).not.toHaveBeenCalled();
     fixture.destroy();
   });
 

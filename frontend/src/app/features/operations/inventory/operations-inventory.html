@@ -114,7 +114,7 @@
       }
       @case ('movements') {
         <section class="workflow-card" [attr.aria-busy]="busy()">
-          <form class="workflow-filters movement-filters" aria-label="Filtros de movimientos" (ngSubmit)="applyMovementFilters()">
+          <form class="workflow-filters movement-filters filter-controls" aria-label="Filtros de movimientos" (ngSubmit)="applyMovementFilters()">
             <label>Desde
               <input type="date" name="movementFrom" [(ngModel)]="movementFilters.movementFrom" [max]="movementFilters.movementTo" [disabled]="busy()">
             </label>
@@ -128,7 +128,7 @@
                 @for (type of movementTypes; track type[0]) { <option [value]="type[0]">{{ type[1] }}</option> }
               </select>
             </label>
-            <div class="workflow-inline movement-filter-actions">
+            <div class="workflow-inline filter-actions movement-filter-actions">
               <button class="ops-primary" type="submit" [disabled]="busy() || invalidMovementRange">Aplicar filtros</button>
               <button class="ops-secondary" type="button" [disabled]="busy()" (click)="clearMovementFilters()">Limpiar filtros</button>
             </div>

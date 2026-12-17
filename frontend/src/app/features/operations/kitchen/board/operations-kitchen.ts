@@ -1,12 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
+import { RecordDialog } from '../../../../components/record-dialog/record-dialog';
 import { ORDER_STATUSES, OrderStatus, ProductionTicket, StaffOrder, staffOrderMethod } from '../../../../models/operations.models';
 import { DEFAULT_KITCHEN_TIMING } from '../kitchen-timing.models';
 import { kitchenStateTime } from '../kitchen-delay-alerts';
+import { kitchenPrintDocument } from './kitchen-print-document';
+
+const DIRECT_PRINT_TIMEOUT = 12_000;
 
 @Component({
   selector: 'app-operations-kitchen',
-  imports: [DatePipe],
+  imports: [DatePipe, RecordDialog],
   templateUrl: './operations-kitchen.html',
   styleUrl: './operations-kitchen.scss',
 })
@@ -28,8 +32,11 @@ export class OperationsKitchen {
   readonly ticketAdvanced = output<{ order: StaffOrder; ticket: ProductionTicket }>();
   readonly cancellationRequested = output<StaffOrder>();
   readonly lanes = ORDER_STATUSES.slice(0, 3);
-  readonly printError = signal('');
-  readonly printing = signal(false);
+  readonly printError = signal<{ orderId: number; message: string; offerBrowserPrint: boolean } | null>(null);
+  readonly printingOrderId = signal<number | null>(null);
+  readonly printPreview = signal<Document | null>(null);
+  readonly previewReady = signal(false);
+  readonly previewError = signal('');
 
   readonly ticketsByLane = computed(() => {
     const lanes = new Map<OrderStatus, { order: StaffOrder; ticket: ProductionTicket }[]>(
@@ -43,34 +50,80 @@ export class OperationsKitchen {
     return lanes;
   });
 
-  async print(order: StaffOrder, ticket: ProductionTicket): Promise<void> {
-    if (!ticket.printer || this.printing()) return;
-    this.printing.set(true);
-    this.printError.set('');
+  async print(order: StaffOrder, ticket: ProductionTicket, useBrowser = false): Promise<void> {
+    if (this.printingOrderId() !== null) return;
+    this.printError.set(null);
+    const printer = useBrowser ? null : ticket.printer?.trim();
+    let jobSent = false;
     try {
-      const { default: qz } = await import('qz-tray');
-      if (!qz.websocket.isActive()) await qz.websocket.connect();
-      const body = document.createElement('main');
-      const header = document.createElement('h2');
-      header.textContent = `#${order.number} · ${ticket.name}`;
-      body.append(header);
-      const method = document.createElement('p');
-      method.textContent = staffOrderMethod(order);
-      body.append(method);
-      for (const item of ticket.items) {
-        const line = document.createElement('p');
-        line.textContent = [`${item.quantity} × ${item.main ?? item.name}`, item.starter,
-          item.modifiers?.join(', '), item.notes].filter(Boolean).join(' · ');
-        body.append(line);
+      const comanda = kitchenPrintDocument(order, ticket);
+      if (!printer) {
+        this.previewReady.set(false);
+        this.previewError.set('');
+        this.printPreview.set(comanda);
+        return;
       }
-      await qz.print(qz.configs.create(ticket.printer, { units: 'mm', size: { width: 72 } }),
-        [{ type: 'pixel', format: 'html', flavor: 'plain', data: body.outerHTML }]);
+      this.printingOrderId.set(order.id);
+      const qz = await this.waitForQz(import('qz-tray').then(async ({ default: qz }) => {
+        if (!qz.websocket.isActive()) await qz.websocket.connect();
+        return qz;
+      }));
+      const config = qz.configs.create(printer, { units: 'mm', size: { width: 72 } });
+      const html = '<!doctype html>' + comanda.documentElement.outerHTML;
+      jobSent = true;
+      await this.waitForQz(qz.print(config, [{ type: 'pixel', format: 'html', flavor: 'plain', data: html }]));
     } catch {
-      this.printError.set('No se pudo imprimir. Abre QZ Tray, acepta la conexión y comprueba el nombre de la impresora.');
+      this.printError.set({
+        orderId: order.id,
+        message: jobSent
+          ? 'La impresora no confirmó la comanda. Revisa si salió antes de imprimir otra copia.'
+          : printer
+            ? 'No se pudo iniciar la impresión directa. Puedes imprimir desde el navegador.'
+            : 'No se pudo abrir la vista previa. Inténtalo de nuevo.',
+        offerBrowserPrint: !!printer || useBrowser,
+      });
     } finally {
-      this.printing.set(false);
+      this.printingOrderId.set(null);
     }
   }
+
+  onPrintPreviewLoad(frame: HTMLIFrameElement): void {
+    const content = frame.contentDocument;
+    const preview = this.printPreview();
+    if (content?.URL === 'about:blank' || !preview) return;
+    if (!content?.documentElement) {
+      this.previewError.set('No se pudo cargar la comanda. Cierra la vista previa e inténtalo de nuevo.');
+      return;
+    }
+    content.replaceChild(content.importNode(preview.documentElement, true), content.documentElement);
+    this.previewReady.set(true);
+  }
+
+  printFromPreview(frame: HTMLIFrameElement): void {
+    const preview = frame.contentWindow;
+    if (!this.previewReady() || !preview) return;
+    this.previewError.set('');
+    try {
+      preview.print();
+    } catch {
+      this.previewError.set('El navegador no pudo abrir el diálogo de impresión. Inténtalo de nuevo.');
+    }
+  }
+
+  private async waitForQz<T>(operation: Promise<T>): Promise<T> {
+    let timeout: number | undefined;
+    try {
+      return await Promise.race([
+        operation,
+        new Promise<never>((_, reject) => {
+          timeout = window.setTimeout(() => reject(new Error('QZ Tray no respondió')), DIRECT_PRINT_TIMEOUT);
+        }),
+      ]);
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
   minutes(order: StaffOrder): number {
     return Math.max(0, Math.floor((this.now() - new Date(order.createdAt).getTime()) / 60000));
   }

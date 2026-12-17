@@ -250,6 +250,19 @@ app-operations-panel .ops-layout :is(.workflow-filters, .history-filters) {
   align-items: end;
   gap: var(--ui-space-4);
 }
+app-operations-panel .ops-layout .filter-controls {
+  --ui-control-height: var(--ui-input-height);
+}
+app-operations-panel .ops-layout .filter-controls :is(input, select, button) {
+  padding-block: var(--ui-space-2);
+}
+app-operations-panel .ops-layout .filter-panel {
+  display: grid;
+  gap: var(--ui-space-4);
+}
+app-operations-panel .ops-layout .workflow-inline.filter-actions {
+  justify-content: flex-end;
+}
 app-operations-panel .ops-layout :is(.workflow-line, .workflow-filters) > button {
   align-self: end;
 }

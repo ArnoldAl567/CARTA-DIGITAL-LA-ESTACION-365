@@ -534,3 +534,24 @@ a {
 .ticket-actions {
   gap: 9px;
 }
+
+.ticket-print {
+  margin-top: var(--ui-space-2);
+}
+
+.ticket-print-preview {
+  display: grid;
+  gap: var(--ui-space-4);
+}
+
+.ticket-print-frame {
+  width: 100%;
+  height: min(50dvh, 420px);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-input-radius);
+  background: #fff;
+}
+
+.ticket-print-preview .ops-primary {
+  justify-self: end;
+}

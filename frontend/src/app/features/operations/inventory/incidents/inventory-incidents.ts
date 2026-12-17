@@ -9,13 +9,14 @@ import {OperationTimestampPipe} from '../../../../pipes/operation-timestamp.pipe
 interface Item {id:number;name:string;stock_milli:number;stock_value_cents:number;symbol:string;category_id:number|null}
 interface Incident {id:number;kind:string;name:string;symbol:string;system_milli:number|null;counted_milli:number|null;delta_milli:number;cost_cents:number;state:string;reason:string;notes:string|null;created_at:string;author:string;created_by:number;applied_at:string|null;approver:string|null;cancelled_at:string|null;canceller:string|null;cancellation_reason:string|null}
 interface View {items:Item[];categories:{id:number;name:string}[];records:{data:Incident[];current_page:number;next_page_url:string|null};summary:{pending:number;loss_cents:number;surplus_cents:number}}
+const EMPTY_FILTERS = { from: '', to: '', state: '', item_id: '', category_id: '' };
 @Component({selector:'app-inventory-incidents',imports:[FormsModule,DecimalPipe,RecordDialog,OperationTimestampPipe],templateUrl:'./inventory-incidents.html'})
 export class InventoryIncidents implements OnInit {
   readonly api=inject(LocalOperationsApi); private readonly confirmation=inject(RemovalConfirmation);
   readonly data=signal<View|null>(null); readonly busy=signal(false); readonly error=signal('');
   private readonly success=createTransientNotice(); readonly notice=this.success.value;
   readonly editor=signal<'new'|'cancel'|null>(null); readonly detail=signal<Incident|null>(null);
-  kind:'merma'|'desvio'='merma'; filters={from:'',to:'',state:'',item_id:'',category_id:''}; page=1;
+  kind:'merma'|'desvio'='merma'; filters={...EMPTY_FILTERS}; page=1;
   form={item_id:null as number|null,quantity:null as number|null,counted:null as number|null,incomingCost:null as number|null,reason:'',notes:''};
   snapshot:Item|null=null; selectedId=0; cancellationReason=''; private request={payload:'',id:''};
   money=(cents:number)=>'S/ '+(cents/100).toFixed(2);
@@ -25,6 +26,11 @@ export class InventoryIncidents implements OnInit {
   private async read():Promise<void>{const search=new URLSearchParams({kind:this.kind,page:String(this.page)});for(const[k,v]of Object.entries(this.filters))if(v)search.set(k,v);this.data.set(await this.api.workflow<View>('/inventory/incidents?'+search));}
   changeKind(kind:'merma'|'desvio'):void{if(this.busy())return;this.kind=kind;this.page=1;void this.load();}
   filter():void{this.page=1;void this.load();}
+  clearFilters(): void {
+    if (this.busy()) return;
+    this.filters = { ...EMPTY_FILTERS };
+    this.filter();
+  }
   paginate(step:number):void{this.page=Math.max(1,this.page+step);void this.load();}
   async open():Promise<void>{if(this.busy())return;await this.load();if(this.error())return;this.form={item_id:null,quantity:null,counted:null,incomingCost:null,reason:'',notes:''};this.snapshot=null;this.request={payload:'',id:''};this.error.set('');this.editor.set('new');}
   selectItem():void{this.snapshot=this.data()?.items.find(i=>i.id===Number(this.form.item_id))??null;}

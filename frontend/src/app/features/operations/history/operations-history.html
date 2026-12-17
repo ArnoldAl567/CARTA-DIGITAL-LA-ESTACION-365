@@ -10,7 +10,7 @@
                 </p>
               </div>
             </div>
-            <form class="history-filters history-filter-panel" (ngSubmit)="state.searchHistory()">
+            <form class="history-filters filter-controls" aria-label="Filtros del historial de pedidos" (ngSubmit)="state.searchHistory()">
               <div class="history-presets" role="group" aria-label="Período del historial">
                 <button type="button" [attr.aria-pressed]="state.historyPreset === 'today'" (click)="state.setHistoryRange('today')" [disabled]="state.historyLoading()">Hoy</button>
                 <button type="button" [attr.aria-pressed]="state.historyPreset === 'yesterday'" (click)="state.setHistoryRange('yesterday')" [disabled]="state.historyLoading()">Ayer</button>
@@ -22,17 +22,17 @@
                 <label>Desde<input type="date" name="historyFrom" [(ngModel)]="state.historyFrom" (ngModelChange)="state.historyPreset = 'custom'; state.historyFilterError.set('')" /></label>
                 <label>Hasta<input type="date" name="historyTo" [(ngModel)]="state.historyTo" (ngModelChange)="state.historyPreset = 'custom'; state.historyFilterError.set('')" /></label>
                 <label>Estado<select name="historyStatus" [(ngModel)]="state.historyStatus"><option value="">Todos</option><option value="delivered">Entregado</option><option value="cancelled">Cancelado</option></select></label>
-                <label class="history-search-label">Pedido o cliente<input type="search" name="search" placeholder="Número, nombre o celular" maxlength="100" [(ngModel)]="state.historySearch" /></label>
+                <label>Pedido o cliente<input type="search" name="search" placeholder="Número, nombre o celular" maxlength="100" [(ngModel)]="state.historySearch" /></label>
                 <label>Modalidad<select name="historyMethod" [(ngModel)]="state.historyMethod" (ngModelChange)="state.historyTable = ''"><option value="">Todas las modalidades</option><option value="table">Salón</option><option value="delivery">Delivery</option><option value="pickup">Para recoger</option></select></label>
                 @if (state.historyMethod === 'table') {
                   <label>Mesa<select name="historyTable" [(ngModel)]="state.historyTable"><option value="">Todas las mesas</option>@for (table of state.historyTables(); track table) { <option [value]="table">{{ table }}</option> }</select></label>
                 }
+                <div class="history-filter-actions">
+                  <button type="submit" class="ops-primary" [disabled]="state.historyLoading()">{{ state.historyLoading() ? 'Buscando…' : 'Buscar pedidos' }}</button>
+                  <button type="button" class="ops-secondary" [disabled]="state.historyLoading()" (click)="state.clearHistoryFilters()">Limpiar filtros</button>
+                </div>
               </div>
               @if (state.historyFilterError()) { <p class="history-filter-error" role="alert">{{ state.historyFilterError() }}</p> }
-              <div class="history-filter-actions">
-                <button type="submit" class="ops-primary" [disabled]="state.historyLoading()">{{ state.historyLoading() ? 'Buscando…' : 'Buscar pedidos' }}</button>
-                <button type="button" class="ops-secondary" [disabled]="state.historyLoading()" (click)="state.clearHistoryFilters()">Limpiar filtros</button>
-              </div>
             </form>
             <div class="ops-table-wrap">
               <table class="ops-table">
@@ -56,7 +56,7 @@
                         </button>
                       </td>
                       <td data-label="Cliente">
-                        <strong>{{ order.customerName || 'Sin nombre' }}</strong
+                        <strong>{{ (order.customerName || '').trim() || (order.method === 'table' ? 'Mesa' : 'Sin nombre') }}</strong
                         ><small>{{ order.customerPhone }}</small>
                       </td>
                       <td data-label="Fecha">

@@ -99,6 +99,18 @@ export class OperationsSalesReports {
     void this.load();
   }
 
+  clearFilters(): void {
+    this.start = '';
+    this.end = '';
+    this.category = '';
+    this.staff = '';
+    this.attribution = 'cashier';
+    this.search.set('');
+    this.orderBy.set('amount');
+    this.rowPager.go(1);
+    this.choosePreset('month');
+  }
+
   async load(group = this.group()): Promise<void> {
     const id = ++this.requestNumber;
     this.busy.set(true);

@@ -35,7 +35,7 @@
               <small>{{ feed.summary().todayTotalCents / 100 | currency: 'PEN' : 'symbol-narrow' : '1.2-2' : 'es-PE' }}</small>
             </div>
           </section>
-<section class="workflow-card kitchen-tools" aria-label="Filtros de pedidos">
+<section class="workflow-card kitchen-tools filter-controls" aria-label="Filtros de pedidos">
             <div class="workflow-filters">
               <label>Modalidad<select [ngModel]="methodFilter()" (ngModelChange)="methodFilter.set($event)">
                 <option value="all">Todas las modalidades</option><option value="table">Mesa</option><option value="delivery">Delivery</option><option value="pickup">Para recoger</option>
@@ -44,6 +44,9 @@
                 <option value="all">Todos los estados</option>@for (status of lanes; track status.id) { <option [value]="status.id">{{ status.label }}</option> }
               </select></label>
               <label>Buscar pedido<input type="search" aria-label="Buscar pedido, cliente o mesa" placeholder="Número, cliente o mesa" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
+            </div>
+            <div class="workflow-inline filter-actions">
+              <button class="ops-secondary" type="button" (click)="clearFilters()">Limpiar filtros</button>
             </div>
           </section>
           <app-operations-kitchen
