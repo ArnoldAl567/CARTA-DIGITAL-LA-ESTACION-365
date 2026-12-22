@@ -6,6 +6,7 @@
     { "src": "backend/api/catalog-image.ts", "use": "@vercel/node" }
   ],
   "routes": [
+    { "src": "/administrar(?:/.*)?", "headers": { "Location": "/panel-administrativo" }, "status": 307 },
     { "src": "/api/catalog-image", "dest": "/backend/api/catalog-image.ts" },
     { "handle": "filesystem" },
     { "src": "/.*", "dest": "/index.html" }

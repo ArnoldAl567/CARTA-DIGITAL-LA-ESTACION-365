@@ -1,5 +1,3 @@
-import { ListPagination } from '../list-pagination/list-pagination';
-import { createListPagination } from '../../services/list-pagination';
 import { createTransientNotice } from '../../services/transient-notice';
 import { Component, computed, inject, input, OnDestroy, OnInit, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -16,7 +14,7 @@ type CatalogFilter = 'todos' | CatalogKind | 'entrada-adicional' | 'guarnicion';
 
 @Component({
   selector: 'app-admin-panel',
-  imports: [ListPagination, FormsModule, NgTemplateOutlet, RecordDialog],
+  imports: [FormsModule, NgTemplateOutlet, RecordDialog],
   templateUrl: './admin-panel.html',
   styleUrls: ['./admin-panel.scss', './admin-panel-accessible.scss', './admin-panel-preparation.scss'],
 })
@@ -49,7 +47,6 @@ export class AdminPanel implements OnInit, OnDestroy {
       return matchesKind && (!term || name.includes(term));
     });
   });
-  readonly listPager = createListPagination(() => this.filteredRows(), () => this.filter() + ':' + this.search());
   readonly activeCount = computed(() => this.rows().filter(row => row.active).length);
   readonly inactiveCount = computed(() => this.rows().length - this.activeCount());
   readonly embeddedImageCount = computed(() => this.rows().filter(row => row.image_url?.startsWith('data:image/webp;base64,')).length);

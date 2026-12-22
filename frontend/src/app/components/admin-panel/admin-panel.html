@@ -119,7 +119,7 @@
               <label class="search-box"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 5 5"/></svg><span class="visually-hidden">Buscar platos</span><input type="search" placeholder="Buscar un plato…" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
             </div>
             <div class="item-list">
-              @for (row of listPager.rows(); track row.item_key) {
+              @for (row of filteredRows(); track row.item_key) {
                 <article class="item-row" [class.is-inactive]="!row.active" [class.is-selected]="editForm?.item_key === row.item_key">
                   <div class="item-photo">@if (row.image_url) { <img [src]="row.image_url" [alt]="row.name" loading="lazy"> } @else { <span aria-hidden="true">◌</span> }</div>
                   <div class="item-info"><span class="item-category">{{ kindLabel(row) }}</span><h3>{{ row.name }}</h3></div>
@@ -129,7 +129,6 @@
                 <div class="empty-list">No encontramos platos con ese nombre.</div>
               }
             </div>
-            <app-list-pagination class="catalog-pagination" [page]="listPager.page()" [total]="listPager.total()" [busy]="busy()" (pageChange)="listPager.go($event)" />
           </section>
 
           <aside class="editor-column">

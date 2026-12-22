@@ -134,10 +134,6 @@
   color: var(--ui-dark-muted, #5f7068);
   opacity: 1;
 }
-.embedded .item-list {
-  max-height: 880px;
-  scrollbar-gutter: stable;
-}
 .embedded .catalog-panel { --catalog-inset: var(--ui-space-6, 24px); }
 .embedded .item-row {
   gap: 14px;
